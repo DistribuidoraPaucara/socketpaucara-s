@@ -1487,30 +1487,16 @@ class NotificationController {
             console.log(`📋 Datos: ${Object.keys(data).join(', ')}`);
             console.log('╔═══════════════════════════════════════════════════════════╗\n');
 
-            let totalEmitted = 0;
+            // 📬 Salas personales de los usuarios + 👥 salas de sus roles, en UNA sola emisión.
+            // Así un usuario que está en varias (su sala personal, admins, managers...) recibe
+            // el aviso una vez, no una por sala.
+            const userRooms = user_ids.map((userId) => `user_${String(userId)}`);
+            const roleRooms = this.mapRolesToRooms(roles);
+            const targetRooms = [...new Set([...userRooms, ...roleRooms])];
 
-            // 📬 Emitir a usuarios específicos
-            for (const userId of user_ids) {
-                try {
-                    socketRepository.emitToUser(userId, event, data);
-                    console.log(`   ✅ Emitido a usuario: ${userId}`);
-                    totalEmitted++;
-                } catch (error) {
-                    console.error(`   ❌ Error emitiendo a usuario ${userId}:`, error.message);
-                }
-            }
-
-            // 👥 Emitir a roles (mapear roles de Laravel a salas de Socket.IO)
-            const socketRooms = this.mapRolesToRooms(roles);
-            for (const room of socketRooms) {
-                try {
-                    socketRepository.emitToRoom(room, event, data);
-                    console.log(`   ✅ Emitido a rol/sala: ${room}`);
-                    totalEmitted++;
-                } catch (error) {
-                    console.error(`   ❌ Error emitiendo a sala ${room}:`, error.message);
-                }
-            }
+            socketRepository.emitToRooms(targetRooms, event, data);
+            const totalEmitted = targetRooms.length;
+            console.log(`   ✅ Emitido una vez a ${totalEmitted} salas: ${targetRooms.join(', ')}`);
 
             console.log(`\n✅ [/notify/multi-channel] ${totalEmitted} emisiones completadas para evento: ${event}\n`);
 

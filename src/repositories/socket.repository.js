@@ -50,6 +50,20 @@ class SocketRepository {
         return true;
     }
 
+    // Emitir a varias salas a la vez. Socket.IO entrega UNA sola copia a cada conexión,
+    // aunque esté en varias de esas salas (p. ej. user_7 + admins + managers).
+    emitToRooms(rooms, event, data) {
+        if (!this.io) {
+            console.error('Socket.IO not initialized');
+            return false;
+        }
+        if (rooms.length === 0) {
+            return false;
+        }
+        this.io.to(rooms).emit(event, data);
+        return true;
+    }
+
     // Emitir a todos
     emitToAll(event, data) {
         if (!this.io) {

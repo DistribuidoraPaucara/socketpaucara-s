@@ -456,6 +456,16 @@ class ProformaNotificationService {
       console.warn(`   ⚠️  No se pudo enviar al cliente: user_id no disponible (cliente_id: ${cliente_id})`);
     }
 
+    // ✅ Notificar al creador de la proforma (puede no pertenecer a una sala de staff, ej. cajero)
+    const creadorId = data.usuario_creador_id;
+    if (creadorId && String(creadorId) !== String(user_id)) {
+      socketRepository.emitToUser(creadorId, 'proforma.actualizada', {
+        ...notificationData,
+        user_id: creadorId,
+      });
+      console.log(`   ✅ Enviado al creador (user_id): ${creadorId}`);
+    }
+
     return true;
   }
 
