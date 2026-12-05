@@ -17,7 +17,6 @@ documentacion
 test-*.js
 public/test-proformas.html
 check-deployment.js
-railway.json
 railway.toml
 .railwayignore
 Dockerfile
