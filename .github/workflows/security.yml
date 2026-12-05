@@ -55,7 +55,7 @@ jobs:
       - name: Construir imagen
         run: docker build -t socketpaucara:ci .
 
-      - name: Escanear imagen con Trivy
+      - name: Escanear imagen final con Trivy (dependencias npm)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: socketpaucara:ci
@@ -63,6 +63,22 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
+
+      # La imagen final es FROM scratch: no tiene base de datos de paquetes, así
+      # que Trivy no ve las librerías del sistema copiadas (musl, libstdc++).
+      # Se escanea la etapa "runtime" de la que salen esas librerías.
+      - name: Construir etapa runtime (origen de las librerías del sistema)
+        run: docker build --target runtime -t socketpaucara:runtime .
+
+      - name: Escanear librerías del sistema con Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: socketpaucara:runtime
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
 
       - name: Verificar que la imagen no corra como root
         run: |
