@@ -30,7 +30,7 @@ Se ha creado un archivo `.env.production` con toda la configuración correcta pa
 ```env
 NODE_ENV=production
 PORT=3001
-WS_SECRET=cobrador-websocket-secret-key-2025
+WS_SECRET=<genera-una-clave-aleatoria-larga>  # misma clave en Laravel; nunca la subas al repo
 CLIENT_URL=https://gestorlp.up.railway.app
 MOBILE_CLIENT_URL=https://gestorlp.up.railway.app
 WEBSOCKET_URL=https://socket-gestor-lp.up.railway.app
