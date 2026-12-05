@@ -1,0 +1,29 @@
+# Todo lo que no se envía al build de Docker
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.md
+*.bat
+*.sh
+.vscode
+.idea
+.eslintrc.json
+diagnostics
+documentacion
+test-*.js
+public/test-proformas.html
+check-deployment.js
+railway.json
+railway.toml
+.railwayignore
+Dockerfile
+.dockerignore
+
+# Respaldos y scripts sueltos dentro de src
+src/**/*.backup
+src/**/*.bak*
+src/services/temp_fix.js
