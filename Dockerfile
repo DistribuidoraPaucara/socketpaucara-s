@@ -31,7 +31,8 @@ COPY --chown=node:node public ./public
 # No correr como root
 USER node
 
-EXPOSE 3002
+# Puerto por defecto en Railway (la app usa la variable PORT)
+EXPOSE 8080
 
 # node directo (no npm start) para que reciba SIGTERM y se apague limpio
 CMD ["node", "server.js"]
