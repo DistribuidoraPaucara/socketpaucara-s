@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consola WebSocket - Distribuidora Paucara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light;
+            --mist: #EEF1F4;
+            --tile: #FFFFFF;
+            --line: #DCE1E8;
+            --ink: #172033;
+            --muted: #5B6577;
+            --petrol: #0B6E79;
+            --petrol-deep: #08545C;
+            --ok: #1F8A4C;
+            --error: #C4352B;
+            --amber: #B7791F;
+            --idle: #6B7487;
+
+            --r-tile: 20px;
+            --r-control: 10px;
+            --gap: 14px;
+
+            --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        body {
+            margin: 0;
+            background: var(--mist);
+            color: var(--ink);
+            font-family: var(--sans);
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 28px 20px 40px;
+        }
+
+        /* ---------- Encabezado ---------- */
+        .masthead {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .masthead h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .masthead p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        /* ---------- Grilla bento ---------- */
+        .bento {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: var(--gap);
+        }
+
+        .tile {
+            background: var(--tile);
+            border: 1px solid var(--line);
+            border-radius: var(--r-tile);
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .tile h2 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .tile .hint {
+            margin: 0 0 16px;
+            color: var(--muted);
+            font-size: 13.5px;
+        }
+
+        .t-connect  { grid-column: span 8; }
+        .t-status   { grid-column: span 4; grid-row: span 2; }
+        .t-info     { grid-column: span 4; }
+        .t-auth     { grid-column: span 4; }
+        .t-credit   { grid-column: span 4; }
+        .t-location { grid-column: span 4; }
+        .t-message  { grid-column: span 4; }
+        .t-feed     { grid-column: span 12; }
+
+        /* ---------- Controles ---------- */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .field label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .row {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .row.two { grid-template-columns: 1fr 1fr; }
+
+        input,
+        select {
+            width: 100%;
+            font: inherit;
+            font-size: 14.5px;
+            color: var(--ink);
+            background: #F7F9FB;
+            border: 1px solid var(--line);
+            border-radius: var(--r-control);
+            padding: 9px 11px;
+            transition: border-color .15s, background-color .15s;
+        }
+
+        input:hover,
+        select:hover { border-color: #C3CAD5; }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            background: #fff;
+            border-color: var(--petrol);
+            box-shadow: 0 0 0 3px rgba(11, 110, 121, .18);
+        }
+
+        input.data { font-family: var(--mono); font-size: 13.5px; }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            font: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            border-radius: var(--r-control);
+            padding: 9px 16px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background-color .15s, border-color .15s;
+        }
+
+        button:focus-visible {
+            outline: 3px solid rgba(11, 110, 121, .35);
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background: var(--petrol);
+            color: #fff;
+        }
+
+        .btn-primary:hover { background: var(--petrol-deep); }
+
+        .btn-quiet {
+            background: transparent;
+            color: var(--ink);
+            border-color: var(--line);
+        }
+
+        .btn-quiet:hover { background: var(--mist); }
+
+        /* Barra de conexión */
+        .connect-bar {
+            display: flex;
+            gap: 10px;
+        }
+
+        .connect-bar input {
+            flex: 1;
+            font-family: var(--mono);
+            font-size: 14px;
+        }
+
+        /* ---------- Tarjeta de estado (el protagonista) ---------- */
+        .t-status {
+            --state: var(--idle);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+            background: var(--state);
+            border-color: transparent;
+            color: #fff;
+            overflow: hidden;
+            transition: background-color .35s ease;
+        }
+
+        .t-status.connected    { --state: var(--petrol); }
+        .t-status.connecting   { --state: var(--amber); }
+        .t-status.disconnected { --state: var(--idle); }
+        .t-status.error        { --state: var(--error); }
+
+        .t-status h2 { color: rgba(255, 255, 255, .85); }
+
+        .status-main {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .beacon {
+            position: relative;
+            flex: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .t-status.connected .beacon::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            animation: pulse 2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); opacity: .9; }
+            to   { transform: scale(3.2); opacity: 0; }
+        }
+
+        #status {
+            font-size: clamp(30px, 3.4vw, 42px);
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+        }
+
+        .status-meta {
+            display: grid;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .status-meta div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, .22);
+        }
+
+        .status-meta dt { color: rgba(255, 255, 255, .78); font-size: 13.5px; }
+
+        .status-meta dd {
+            margin: 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        /* ---------- Información de conexión ---------- */
+        .facts {
+            display: grid;
+            gap: 0;
+            margin: 0;
+        }
+
+        .facts div {
+            display: grid;
+            grid-template-columns: 96px 1fr;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .facts div:last-child { border-bottom: 0; }
+
+        .facts dt { color: var(--muted); font-size: 13.5px; }
+
+        .facts dd {
+            margin: 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        /* ---------- Registro de eventos ---------- */
+        .feed-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .feed-head h2 { margin: 0; }
+
+        .feed-count {
+            color: var(--muted);
+            font-size: 13.5px;
+            margin-left: 8px;
+            font-weight: 400;
+        }
+
+        #messages {
+            height: 380px;
+            overflow-y: auto;
+            background: var(--ink);
+            color: #D5DCE6;
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-family: var(--mono);
+            font-size: 12.8px;
+            line-height: 1.6;
+        }
+
+        .log-line {
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 12px;
+            padding: 3px 0 3px 10px;
+            border-left: 2px solid transparent;
+        }
+
+        .log-line time { color: #7F8AA0; }
+        .log-line span { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+        .log-line.error        { border-left-color: #F0776D; }
+        .log-line.error span   { color: #F7A39C; }
+        .log-line.notification { border-left-color: #4FC48A; }
+        .log-line.notification span { color: #9BE3BD; }
+        .log-line.message      { border-left-color: #6FB6F2; }
+        .log-line.message span { color: #A9D4F7; }
+        .log-line.location     { border-left-color: #E9B44C; }
+        .log-line.location span { color: #F3D08D; }
+
+        .feed-empty {
+            color: #7F8AA0;
+            padding: 3px 0 3px 12px;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 1020px) {
+            .t-connect  { grid-column: span 12; }
+            .t-status   { grid-column: span 12; grid-row: auto; }
+            .t-info,
+            .t-auth,
+            .t-credit,
+            .t-location { grid-column: span 6; }
+            .t-message  { grid-column: span 12; }
+        }
+
+        @media (max-width: 640px) {
+            .page { padding: 20px 12px 32px; }
+            .bento > .tile { grid-column: span 12; }
+            .connect-bar { flex-direction: column; }
+            .row.two { grid-template-columns: 1fr; }
+            #messages { height: 320px; }
+            .log-line { grid-template-columns: 1fr; gap: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+
+<body>
+<main class="page">
+    <header class="masthead">
+        <h1>Consola WebSocket</h1>
+        <p>Distribuidora Paucara · pruebas de notificaciones en tiempo real</p>
+    </header>
+
+    <div class="bento">
+
+        <!-- Conexión al servidor -->
+        <section class="tile t-connect" aria-labelledby="h-connect">
+            <h2 id="h-connect">Servidor</h2>
+            <p class="hint">Desde otra PC, cambia «localhost» por la IP del servidor, por ejemplo http://192.168.1.100:3001.</p>
+            <div class="connect-bar">
+                <label for="customServerUrl" class="sr-only">URL del servidor WebSocket</label>
+                <input type="text" id="customServerUrl" placeholder="http://192.168.1.100:3001"
+                       value="http://localhost:3001" spellcheck="false" autocomplete="off">
+                <button class="btn-primary" onclick="reconnectWithCustomUrl()">Conectar</button>
+            </div>
+        </section>
+
+        <!-- Estado -->
+        <section class="tile t-status disconnected" id="statusTile" aria-labelledby="h-status" aria-live="polite">
+            <h2 id="h-status">Estado de conexión</h2>
+            <div class="status-main">
+                <span class="beacon" aria-hidden="true"></span>
+                <div id="status">Desconectado</div>
+            </div>
+            <dl class="status-meta">
+                <div><dt>Socket ID</dt><dd id="socketId">-</dd></div>
+                <div><dt>Transporte</dt><dd id="transport">-</dd></div>
+                <div><dt>Usuario</dt><dd id="currentUser">Sin identificar</dd></div>
+            </dl>
+        </section>
+
+        <!-- Información -->
+        <section class="tile t-info" aria-labelledby="h-info">
+            <h2 id="h-info">Conexión</h2>
+            <p class="hint">Datos de la sesión actual.</p>
+            <dl class="facts">
+                <div><dt>URL</dt><dd id="serverUrl">No conectado</dd></div>
+                <div><dt>Protocolo</dt><dd id="protocol">-</dd></div>
+                <div><dt>Entorno</dt><dd id="environment">-</dd></div>
+                <div><dt>Mi IP</dt><dd id="clientIP">-</dd></div>
+            </dl>
+        </section>
+
+        <!-- Autenticación -->
+        <section class="tile t-auth" aria-labelledby="h-auth">
+            <h2 id="h-auth">Identificarse</h2>
+            <p class="hint">Necesario para enviar notificaciones, ubicación y mensajes.</p>
+            <div class="row two">
+                <div class="field">
+                    <label for="userId">ID de usuario</label>
+                    <input type="text" id="userId" class="data" value="123">
+                </div>
+                <div class="field">
+                    <label for="userType">Rol</label>
+                    <select id="userType">
+                        <option value="client">Cliente</option>
+                        <option value="cobrador">Cobrador</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="field">
+                    <label for="userName">Nombre</label>
+                    <input type="text" id="userName" value="Usuario Test">
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn-primary" onclick="authenticate()">Autenticar</button>
+                <button class="btn-quiet" onclick="disconnect()">Desconectar</button>
+            </div>
+        </section>
+
+        <!-- Notificación de crédito -->
+        <section class="tile t-credit" aria-labelledby="h-credit">
+            <h2 id="h-credit">Notificación de crédito</h2>
+            <p class="hint">Se envía a un usuario conectado.</p>
+            <div class="row">
+                <div class="field">
+                    <label for="targetUserId">ID del destinatario</label>
+                    <input type="text" id="targetUserId" class="data" value="456">
+                </div>
+                <div class="field">
+                    <label for="notificationTitle">Título</label>
+                    <input type="text" id="notificationTitle" value="Nuevo Crédito">
+                </div>
+                <div class="field">
+                    <label for="notificationMessage">Mensaje</label>
+                    <input type="text" id="notificationMessage" value="Se ha asignado un nuevo crédito">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="sendCreditNotification()">Enviar notificación</button>
+        </section>
+
+        <!-- Ubicación -->
+        <section class="tile t-location" aria-labelledby="h-location">
+            <h2 id="h-location">Ubicación del cobrador</h2>
+            <p class="hint">Solo para usuarios con rol Cobrador.</p>
+            <div class="row two">
+                <div class="field">
+                    <label for="latitude">Latitud</label>
+                    <input type="number" id="latitude" class="data" value="-17.783327" step="any">
+                </div>
+                <div class="field">
+                    <label for="longitude">Longitud</label>
+                    <input type="number" id="longitude" class="data" value="-63.182140" step="any">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="updateLocation()">Actualizar ubicación</button>
+        </section>
+
+        <!-- Mensaje -->
+        <section class="tile t-message" aria-labelledby="h-message">
+            <h2 id="h-message">Mensaje directo</h2>
+            <p class="hint">Texto libre a otro usuario.</p>
+            <div class="row">
+                <div class="field">
+                    <label for="recipientId">ID del destinatario</label>
+                    <input type="text" id="recipientId" class="data" value="789">
+                </div>
+                <div class="field">
+                    <label for="messageText">Mensaje</label>
+                    <input type="text" id="messageText" value="Hola, este es un mensaje de prueba">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="sendMessage()">Enviar mensaje</button>
+        </section>
+
+        <!-- Registro de eventos -->
+        <section class="tile t-feed" aria-labelledby="h-feed">
+            <div class="feed-head">
+                <h2 id="h-feed">Eventos recibidos<span class="feed-count" id="feedCount">0 eventos</span></h2>
+                <button class="btn-quiet" onclick="clearMessages()">Limpiar</button>
+            </div>
+            <div id="messages" role="log" aria-live="polite"></div>
+        </section>
+
+    </div>
+</main>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+    let socket = null;
+    let currentUserId = null;
+    let currentServerUrl = 'http://localhost:3001';
+    let eventCount = 0;
+
+    // Si la página la sirve el propio servidor, conectarse a ese mismo origen
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+        currentServerUrl = location.origin;
+    }
+
+    // Conectar con URL personalizada
+    function reconnectWithCustomUrl() {
+        const customUrl = document.getElementById('customServerUrl').value.trim();
+        if (!customUrl) {
+            addMessage('❌ Por favor ingresa una URL válida', 'error');
+            return;
+        }
+
+        // Validar que la URL sea válida
+        try {
+            new URL(customUrl);
+        } catch (e) {
+            addMessage('❌ URL inválida. Formato: http://IP:PUERTO', 'error');
+            return;
+        }
+
+        // Desconectar si ya hay una conexión
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+        }
+
+        currentServerUrl = customUrl;
+        connectSocket(customUrl);
+    }
+
+    function updateServerInfo(serverUrl) {
+        const isSecure = serverUrl && serverUrl.startsWith('https');
+        document.getElementById('serverUrl').textContent = serverUrl || 'No conectado';
+        document.getElementById('protocol').textContent = serverUrl ? (isSecure ? 'HTTPS/WSS (seguro)' : 'HTTP/WS (desarrollo)') : '-';
+        document.getElementById('environment').textContent = serverUrl ? (isSecure ? 'Producción' : 'Desarrollo') : '-';
+    }
+
+    function updateTransport() {
+        const name = socket && socket.io && socket.io.engine && socket.io.engine.transport
+            ? socket.io.engine.transport.name : null;
+        document.getElementById('transport').textContent = name || '-';
+    }
+
+    // Conectar al servidor WebSocket
+    function connectSocket(serverUrl) {
+        if (!serverUrl) {
+            serverUrl = currentServerUrl;
+        }
+
+        console.log(`🔌 Conectando a: ${serverUrl}`);
+        addMessage(`🔌 Intentando conectar a: ${serverUrl}`, 'info');
+        updateStatus('Conectando…', 'connecting');
+
+        socket = io(serverUrl, {
+            transports: ['websocket', 'polling'],
+            upgrade: true,
+            rememberUpgrade: true
+        });
+
+        socket.on('connect', () => {
+            updateStatus('Conectado', 'connected');
+            updateServerInfo(serverUrl);
+            addMessage('✅ Conectado al servidor WebSocket', 'info');
+            document.getElementById('socketId').textContent = socket.id;
+            updateTransport();
+            socket.io.engine.on('upgrade', updateTransport);
+        });
+
+        socket.on('disconnect', () => {
+            updateStatus('Desconectado', 'disconnected');
+            addMessage('❌ Desconectado del servidor', 'info');
+            document.getElementById('socketId').textContent = '-';
+            document.getElementById('clientIP').textContent = '-';
+            document.getElementById('transport').textContent = '-';
+        });
+
+        socket.on('connect_error', (error) => {
+            updateStatus('Error de conexión', 'error');
+            addMessage(`❌ Error de conexión: ${error.message}`, 'error');
+            console.error('Error de conexión:', error);
+        });
+
+        socket.on('authenticated', (data) => {
+            addMessage(`✅ Autenticado: ${data.message}`, 'info');
+            const name = document.getElementById('userName').value;
+            const role = document.getElementById('userType').selectedOptions[0].textContent;
+            document.getElementById('currentUser').textContent = `${name} (${role})`;
+            if (data.clientIP) {
+                document.getElementById('clientIP').textContent = data.clientIP;
+                addMessage(`📍 Tu IP vista por el servidor: ${data.clientIP}`, 'info');
+            }
+        });
+
+        socket.on('authentication_error', (data) => {
+            addMessage(`❌ Error de autenticación: ${data.message}`, 'error');
+        });
+
+        socket.on('new_credit_notification', (notification) => {
+            addMessage(`💰 Nueva notificación de crédito: ${notification.title} - ${notification.message}`, 'notification');
+        });
+        socket.on('credit_lifecycle_update', (data) => {
+            addMessage(`🏦 Actualización de crédito (${data.action}): ${JSON.stringify(data)}`, 'notification');
+        });
+        socket.on('credit_pending_approval', (data) => {
+            addMessage(`⏳ Crédito pendiente de aprobación: ${JSON.stringify(data)}`, 'notification');
+        });
+        socket.on('credit_decision', (data) => {
+            addMessage(`⚖️ Decisión de crédito (${data.action}): ${JSON.stringify(data)}`, 'notification');
+        });
+        socket.on('credit_delivered_notification', (data) => {
+            addMessage(`🚚 Crédito entregado: ${JSON.stringify(data)}`, 'notification');
+        });
+        socket.on('credit_approved', (data) => {
+            addMessage(`✅ Crédito aprobado (evento dedicado): ${JSON.stringify(data)}`, 'notification');
+        });
+        socket.on('credit_attention_required', (data) => {
+            addMessage(`🔔 Crédito requiere atención: ${JSON.stringify(data)}`, 'notification');
+        });
+
+        socket.on('payment_updated', (payment) => {
+            addMessage(`💳 Pago actualizado: ${JSON.stringify(payment)}`, 'notification');
+        });
+        socket.on('payment_received', (payment) => {
+            addMessage(`💳 Pago recibido: ${JSON.stringify(payment)}`, 'notification');
+        });
+        socket.on('cobrador_payment_received', (payment) => {
+            addMessage(`📥 Pago de cobrador recibido: ${JSON.stringify(payment)}`, 'notification');
+        });
+
+        socket.on('route_updated', (route) => {
+            addMessage(`🗺️ Ruta actualizada: ${JSON.stringify(route)}`, 'notification');
+        });
+
+        socket.on('new_message', (data) => {
+            addMessage(`💬 Mensaje de ${data.senderId}: ${data.message}`, 'message');
+        });
+
+        socket.on('cobrador_location_update', (data) => {
+            addMessage(`📍 Ubicación de ${data.cobradorName}: ${data.latitude}, ${data.longitude}`, 'location');
+        });
+
+        socket.on('user_connected', (data) => {
+            const ipInfo = data.clientIP ? ` - IP: ${data.clientIP}` : '';
+            addMessage(`👋 Usuario conectado: ${data.userName} (${data.userType})${ipInfo}`, 'info');
+        });
+
+        socket.on('user_disconnected', (data) => {
+            const ipInfo = data.clientIP ? ` - IP: ${data.clientIP}` : '';
+            addMessage(`👋 Usuario desconectado: ${data.userName} (${data.userType})${ipInfo}`, 'info');
+        });
+
+        // Mostrar logs del servidor (console logs reenviados)
+        socket.on('server_log', (text) => {
+            addMessage(text, 'info');
+        });
+    }
+
+    function authenticate() {
+        if (!socket) {
+            addMessage('❌ No hay conexión WebSocket. Conéctate primero al servidor.', 'error');
+            return;
+        }
+
+        const userId = document.getElementById('userId').value;
+        const userType = document.getElementById('userType').value;
+        const userName = document.getElementById('userName').value;
+
+        if (!userId || !userName) {
+            addMessage('❌ Completa el ID de usuario y el nombre', 'error');
+            return;
+        }
+
+        currentUserId = userId;
+        socket.emit('authenticate', { userId, userType, userName });
+    }
+
+    function disconnect() {
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+            currentUserId = null;
+            updateStatus('Desconectado', 'disconnected');
+            updateServerInfo(null);
+            document.getElementById('currentUser').textContent = 'Sin identificar';
+        }
+    }
+
+    function sendCreditNotification() {
+        if (!socket || !currentUserId) {
+            addMessage('❌ Debes estar conectado y autenticado', 'error');
+            return;
+        }
+
+        const targetUserId = document.getElementById('targetUserId').value;
+        const title = document.getElementById('notificationTitle').value;
+        const message = document.getElementById('notificationMessage').value;
+
+        socket.emit('credit_notification', {
+            targetUserId,
+            notification: { title, message, type: 'credit' }
+        });
+
+        addMessage(`📤 Notificación enviada a usuario ${targetUserId}`, 'info');
+    }
+
+    function updateLocation() {
+        if (!socket || !currentUserId) {
+            addMessage('❌ Debes estar conectado y autenticado', 'error');
+            return;
+        }
+
+        const latitude = parseFloat(document.getElementById('latitude').value);
+        const longitude = parseFloat(document.getElementById('longitude').value);
+
+        if (isNaN(latitude) || isNaN(longitude)) {
+            addMessage('❌ Coordenadas inválidas', 'error');
+            return;
+        }
+
+        socket.emit('location_update', { latitude, longitude });
+        addMessage(`📍 Ubicación actualizada: ${latitude}, ${longitude}`, 'info');
+    }
+
+    function sendMessage() {
+        if (!socket || !currentUserId) {
+            addMessage('❌ Debes estar conectado y autenticado', 'error');
+            return;
+        }
+
+        const recipientId = document.getElementById('recipientId').value;
+        const message = document.getElementById('messageText').value;
+
+        if (!recipientId || !message) {
+            addMessage('❌ Completa el destinatario y el mensaje', 'error');
+            return;
+        }
+
+        socket.emit('send_message', {
+            recipientId,
+            message,
+            senderId: currentUserId
+        });
+
+        addMessage(`📤 Mensaje enviado a usuario ${recipientId}`, 'info');
+    }
+
+    function updateStatus(text, className) {
+        document.getElementById('status').textContent = text;
+        document.getElementById('statusTile').className = `tile t-status ${className}`;
+    }
+
+    function updateCount() {
+        document.getElementById('feedCount').textContent =
+            `${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}`;
+    }
+
+    // textContent (no innerHTML): los datos vienen de la red y no deben interpretarse como HTML
+    function addMessage(message, type = 'info') {
+        const messagesDiv = document.getElementById('messages');
+        const empty = messagesDiv.querySelector('.feed-empty');
+        if (empty) empty.remove();
+
+        const line = document.createElement('div');
+        line.className = `log-line ${type}`;
+
+        const time = document.createElement('time');
+        time.textContent = new Date().toLocaleTimeString('es-BO', { hour12: false });
+
+        const text = document.createElement('span');
+        text.textContent = String(message);
+
+        line.append(time, text);
+        messagesDiv.appendChild(line);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+        eventCount++;
+        updateCount();
+    }
+
+    function clearMessages() {
+        const messagesDiv = document.getElementById('messages');
+        messagesDiv.innerHTML = '';
+        const empty = document.createElement('div');
+        empty.className = 'feed-empty';
+        empty.textContent = 'Sin eventos. Conéctate e identifícate para empezar a recibir.';
+        messagesDiv.appendChild(empty);
+        eventCount = 0;
+        updateCount();
+    }
+
+    // Inicializar al cargar la página
+    window.onload = function () {
+        document.getElementById('customServerUrl').value = currentServerUrl;
+        updateServerInfo(null);
+        addMessage('🚀 Página cargada. Revisa la URL del servidor y pulsa «Conectar»', 'info');
+        addMessage('💡 Desde otra PC: usa la IP del servidor (ej: http://192.168.1.100:3001)', 'info');
+    };
+</script>
+</body>
+
+</html>

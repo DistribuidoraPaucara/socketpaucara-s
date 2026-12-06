@@ -1,12 +1,9 @@
 [build]
-builder = "RAILPACK"
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
 
 [deploy]
-startCommand = "npm start"
 healthcheckPath = "/health"
 healthcheckTimeout = 300
 
-[env]
-NODE_ENV = "production"
-PORT = "3002"
-WEBSOCKET_HOST = "0.0.0.0"
+# Las variables de entorno se definen en el panel de Railway (Variables), no aquí.

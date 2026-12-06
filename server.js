@@ -99,8 +99,8 @@ console.warn = function(...args) {
 app.use(cors(expressCorOptions));
 app.use(express.json());
 
-// Servir archivos estáticos
-app.use(express.static(__dirname));
+// Servir solo la carpeta public (no exponer código fuente ni config)
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Inicializar repositorio de Socket.IO
 socketRepository.setIO(io);

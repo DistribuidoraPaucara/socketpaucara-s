@@ -240,7 +240,7 @@ websocket-server/
 ├── .gitignore                    # Archivos ignorados
 ├── .eslintrc.json               # Configuración ESLint
 ├── start.bat                     # Script de inicio Windows
-├── test.html                     # Página de pruebas
+├── public/test.html              # Página de pruebas
 ├── README.md                     # Documentación
 └── Archivos de integración:
     ├── LaravelWebSocketService.php    # Servicio para Laravel
