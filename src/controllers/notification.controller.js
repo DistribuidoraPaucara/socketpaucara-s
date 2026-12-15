@@ -1336,6 +1336,7 @@ class NotificationController {
                     titulo: notificationData.titulo,
                     descripcion: notificationData.descripcion,
                     tipo: notificationData.tipo,
+                    imagen_url: notificationData.imagen_url || null,
                     timestamp: new Date().toISOString(),
                     notificationType: 'notificacion_recurrente'
                 };
