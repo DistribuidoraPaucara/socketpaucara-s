@@ -434,7 +434,9 @@ class NotificationController {
                 notificationSent = true;
             }
             // ✅ NUEVO: Manejar cambio de estado de entrega (notifica a ADMINS y CAJEROS)
-            else if (eventName === 'notify/entrega-estado-cambio') {
+            // La ruta /notify/entrega-estado-cambio pone event = 'entrega.estado-cambio':
+            // aceptar ambos nombres (antes no coincidía y caía en broadcast a todos).
+            else if (eventName === 'notify/entrega-estado-cambio' || eventName === 'entrega.estado-cambio') {
                 console.log('\n═══════════════════════════════════════════════════════════');
                 console.log('📊 CAMBIO DE ESTADO DE ENTREGA - ADMINS Y CAJEROS');
                 console.log('═══════════════════════════════════════════════════════════');
@@ -503,6 +505,30 @@ class NotificationController {
                         console.log(`   ✅ Notificación enviada al creador (user_id: ${notificationData.user_id})`);
                     } else {
                         console.warn(`   ⚠️ No hay user_id para enviar notificación al creador`);
+                    }
+                }
+                // ✅ Emitir al CHOFER asignado (p. ej. cuando finalizan su entrega desde la web)
+                else if (notificationData.destinatario === 'chofer') {
+                    if (notificationData.user_id) {
+                        const estadoNombre = notificationData.estado_nuevo_nombre || notificationData.estado_nuevo;
+                        socketRepository.emitToUser(notificationData.user_id, 'entrega.estado-cambio', {
+                            entrega_id: notificationData.entrega_id,
+                            numero_entrega: notificationData.numero_entrega,
+                            estado_nuevo: notificationData.estado_nuevo,
+                            estado_nuevo_nombre: estadoNombre,
+                            destinatario: 'chofer',
+                            vehiculo: notificationData.vehiculo,
+                            cantidad_ventas: notificationData.cantidad_ventas,
+                            monto_total: notificationData.monto_total,
+                            fecha_cambio: notificationData.fecha_cambio,
+                            mensaje: `Tu entrega ${notificationData.numero_entrega} cambió a ${estadoNombre}`,
+                            type: 'info',
+                            timestamp: new Date().toISOString(),
+                            notificationType: 'entrega_estado_cambio_chofer'
+                        });
+                        console.log(`   ✅ Notificación enviada al chofer (user_id: ${notificationData.user_id})`);
+                    } else {
+                        console.warn(`   ⚠️ No hay user_id para enviar notificación al chofer`);
                     }
                 }
 
